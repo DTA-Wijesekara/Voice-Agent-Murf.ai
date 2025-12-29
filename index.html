@@ -1,0 +1,538 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Falcon Voice Agent</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-light: #1e293b;
+            --accent-primary: #3b82f6; /* Blue */
+            --accent-secondary: #06b6d4; /* Cyan */
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --glass-bg: rgba(15, 23, 42, 0.7);
+            --glass-border: rgba(148, 163, 184, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #020617 0%, #0f172a 50%, #172554 100%);
+            height: 100vh;
+            display: flex;
+            color: var(--text-primary);
+            overflow: hidden;
+        }
+
+        /* --- Left Panel (Visuals) --- */
+        .left-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            position: relative;
+            background: radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.1) 0%, transparent 70%);
+        }
+
+        .logo {
+            position: absolute;
+            top: 50px;
+            font-size: 4em;
+            font-weight: 800;
+            letter-spacing: -2px;
+            background: linear-gradient(135deg, var(--text-primary), var(--text-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            opacity: 0.15;
+            user-select: none;
+        }
+
+        /* --- Audio Wave Animation --- */
+        .wave-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 150px;
+            gap: 6px;
+        }
+
+        .wave {
+            width: 6px;
+            height: 20px;
+            background: linear-gradient(to top, var(--accent-primary), var(--accent-secondary));
+            border-radius: 10px;
+            animation: wave-idle 1.2s ease-in-out infinite;
+            opacity: 0.4;
+            transition: all 0.3s ease;
+        }
+
+        .wave-container.active .wave {
+            opacity: 1;
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.5);
+            animation: wave-active 0.5s ease-in-out infinite;
+        }
+
+        /* Staggered animation delays */
+        .wave:nth-child(odd) { animation-direction: reverse; }
+        .wave:nth-child(1) { animation-delay: 0.1s; }
+        .wave:nth-child(2) { animation-delay: 0.2s; }
+        .wave:nth-child(3) { animation-delay: 0.3s; }
+        .wave:nth-child(4) { animation-delay: 0.4s; }
+        .wave:nth-child(5) { animation-delay: 0.5s; }
+        .wave:nth-child(6) { animation-delay: 0.4s; }
+        .wave:nth-child(7) { animation-delay: 0.3s; }
+        .wave:nth-child(8) { animation-delay: 0.2s; }
+        .wave:nth-child(9) { animation-delay: 0.1s; }
+        .wave:nth-child(10) { animation-delay: 0.2s; }
+
+        @keyframes wave-idle {
+            0%, 100% { height: 20px; }
+            50% { height: 40px; }
+        }
+
+        @keyframes wave-active {
+            0%, 100% { height: 30px; }
+            50% { height: 120px; }
+        }
+
+        /* --- Status Indicator --- */
+        .status-indicator {
+            position: absolute;
+            top: 40px;
+            left: 40px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(15, 23, 42, 0.6);
+            padding: 12px 24px;
+            border-radius: 30px;
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--text-secondary);
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .status-dot.connected {
+            background: #10b981; /* Emerald Green */
+            box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
+        }
+
+        .status-dot.speaking {
+            background: var(--accent-secondary);
+            box-shadow: 0 0 12px rgba(6, 182, 212, 0.6);
+        }
+
+        .status-dot.disconnected {
+            background: #ef4444;
+        }
+
+        .status-text {
+            font-size: 0.85em;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+
+        /* --- Right Panel (Chat) --- */
+        .right-panel {
+            width: 480px;
+            background: var(--glass-bg);
+            border-left: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            backdrop-filter: blur(20px);
+            box-shadow: -10px 0 30px rgba(0,0,0,0.3);
+        }
+
+        .chat-header {
+            padding: 30px;
+            border-bottom: 1px solid var(--glass-border);
+            background: rgba(15, 23, 42, 0.4);
+        }
+
+        .chat-header h2 {
+            font-size: 1.4em;
+            font-weight: 600;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 6px;
+        }
+
+        .chat-header p {
+            color: var(--text-secondary);
+            font-size: 0.9em;
+            font-weight: 300;
+        }
+
+        .chat-container {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            padding: 16px 22px;
+            border-radius: 16px;
+            max-width: 85%;
+            font-size: 0.95em;
+            line-height: 1.6;
+            position: relative;
+            animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            background: linear-gradient(135deg, var(--accent-primary), #2563eb);
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+            color: white;
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.2);
+        }
+
+        .message.agent {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid var(--glass-border);
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+            color: var(--text-primary);
+        }
+
+        /* Input Area */
+        .input-container {
+            padding: 30px;
+            background: rgba(15, 23, 42, 0.8);
+            border-top: 1px solid var(--glass-border);
+            display: flex;
+            gap: 15px;
+        }
+
+        #messageInput {
+            flex: 1;
+            padding: 16px 24px;
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            background: rgba(30, 41, 59, 0.5);
+            color: var(--text-primary);
+            font-size: 1em;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        #messageInput:focus {
+            border-color: var(--accent-primary);
+            background: rgba(30, 41, 59, 0.8);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        }
+
+        #messageInput::placeholder {
+            color: #64748b;
+        }
+
+        #sendButton {
+            padding: 0 30px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border: none;
+            border-radius: 14px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(6, 182, 212, 0.2);
+        }
+
+        #sendButton:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(6, 182, 212, 0.3);
+        }
+
+        #sendButton:disabled {
+            background: #334155;
+            color: #64748b;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: #f87171;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-size: 0.9em;
+            margin: 0 auto;
+            max-width: 90%;
+        }
+
+        /* Scrollbar */
+        .chat-container::-webkit-scrollbar { width: 6px; }
+        .chat-container::-webkit-scrollbar-track { background: transparent; }
+        .chat-container::-webkit-scrollbar-thumb { 
+            background: #334155; 
+            border-radius: 10px; 
+        }
+        .chat-container::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        @media (max-width: 900px) {
+            body { flex-direction: column; }
+            .right-panel { width: 100%; height: 60%; }
+            .left-panel { height: 40%; padding: 20px; }
+            .logo { font-size: 3em; top: 20px; }
+            .status-indicator { top: 20px; left: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="left-panel">
+        <div class="status-indicator">
+            <div class="status-dot" id="statusDot"></div>
+            <span class="status-text" id="statusText">Connecting...</span>
+        </div>
+
+        <div class="logo"></div>
+
+        <div class="wave-container" id="waveContainer">
+            <div class="wave"></div>
+            <div class="wave"></div>
+            <div class="wave"></div>
+            <div class="wave"></div>
+            <div class="wave"></div>
+            <div class="wave"></div>
+            <div class="wave"></div>
+            <div class="wave"></div>
+            <div class="wave"></div>
+            <div class="wave"></div>
+        </div>
+    </div>
+
+    <div class="right-panel">
+        <div class="chat-header">
+            <h2>Voice Agent</h2>
+            <p>Real-time Voice Customer Support</p>
+        </div>
+
+        <div class="chat-container" id="chatContainer"></div>
+
+        <div class="input-container">
+            <input
+                type="text"
+                id="messageInput"
+                placeholder="Ask a question..."
+                disabled
+            />
+            <button id="sendButton" disabled>Send</button>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let isConnected = false;
+        let audioContext = null;
+        let currentAudio = null;
+
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const chatContainer = document.getElementById('chatContainer');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        const waveContainer = document.getElementById('waveContainer');
+
+        function initAudioContext() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function connect() {
+            ws = new WebSocket('ws://localhost:3000');
+
+            ws.onopen = () => {
+                isConnected = true;
+                statusText.textContent = 'System Online';
+                statusDot.className = 'status-dot connected';
+                messageInput.disabled = false;
+                sendButton.disabled = false;
+                messageInput.focus();
+            };
+
+            ws.onmessage = async (event) => {
+                const message = JSON.parse(event.data);
+
+                if (message.type === 'text') {
+                    addMessage(message.data, 'agent');
+                } else if (message.type === 'audio') {
+                    await playAudio(message.data);
+                } else if (message.type === 'error') {
+                    showError(message.message);
+                }
+            };
+
+            ws.onclose = () => {
+                isConnected = false;
+                statusText.textContent = 'Reconnecting...';
+                statusDot.className = 'status-dot disconnected';
+                messageInput.disabled = true;
+                sendButton.disabled = true;
+                setTimeout(connect, 3000);
+            };
+
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+                showError('Connection error. Please check server.');
+            };
+        }
+
+        function sendMessage() {
+            const message = messageInput.value.trim();
+            if (message && isConnected) {
+                ws.send(message);
+                addMessage(message, 'user');
+                messageInput.value = '';
+                messageInput.focus();
+            }
+        }
+
+        function addMessage(text, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            messageDiv.textContent = text;
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // --- Audio Handling (Kept optimized from previous fixes) ---
+        function removeDCOffsetAndSmooth(audioBuffer) {
+            const cleanBuffer = audioContext.createBuffer(
+                audioBuffer.numberOfChannels,
+                audioBuffer.length,
+                audioBuffer.sampleRate
+            );
+
+            for (let channel = 0; channel < audioBuffer.numberOfChannels; channel++) {
+                const inputData = audioBuffer.getChannelData(channel);
+                const outputData = cleanBuffer.getChannelData(channel);
+                let sum = 0;
+                for (let i = 0; i < inputData.length; i++) sum += inputData[i];
+                const dcOffset = sum / inputData.length;
+                const fadeInSamples = Math.min(2400, inputData.length);
+
+                for (let i = 0; i < inputData.length; i++) {
+                    let sample = inputData[i] - dcOffset;
+                    if (i < fadeInSamples) sample *= (i / fadeInSamples);
+                    outputData[i] = sample;
+                }
+            }
+            return cleanBuffer;
+        }
+
+        async function playAudio(base64Audio) {
+            try {
+                initAudioContext();
+                if (audioContext.state === 'suspended') await audioContext.resume();
+
+                const binaryString = atob(base64Audio);
+                const bytes = new Uint8Array(binaryString.length);
+                for (let i = 0; i < binaryString.length; i++) bytes[i] = binaryString.charCodeAt(i);
+
+                if (currentAudio) {
+                    try { currentAudio.stop ? currentAudio.stop() : currentAudio.pause(); } catch(e){}
+                    currentAudio = null;
+                }
+
+                statusText.textContent = 'Voice Active';
+                statusDot.className = 'status-dot speaking';
+                waveContainer.classList.add('active');
+
+                try {
+                    let audioBuffer = await audioContext.decodeAudioData(bytes.buffer);
+                    audioBuffer = removeDCOffsetAndSmooth(audioBuffer);
+
+                    const source = audioContext.createBufferSource();
+                    source.buffer = audioBuffer;
+                    
+                    const highPass = audioContext.createBiquadFilter();
+                    highPass.type = 'highpass';
+                    highPass.frequency.value = 20;
+
+                    const gainNode = audioContext.createGain();
+                    gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+                    gainNode.gain.linearRampToValueAtTime(1, audioContext.currentTime + 0.05);
+
+                    source.connect(highPass);
+                    highPass.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+
+                    source.onended = () => {
+                        waveContainer.classList.remove('active');
+                        statusText.textContent = 'System Online';
+                        statusDot.className = 'status-dot connected';
+                        currentAudio = null;
+                    };
+
+                    source.start(audioContext.currentTime + 0.01);
+                    currentAudio = source;
+
+                } catch (decodeError) {
+                    console.error('Web Audio API failed, using fallback', decodeError);
+                    const blob = new Blob([bytes], { type: 'audio/wav' });
+                    const audioUrl = URL.createObjectURL(blob);
+                    currentAudio = new Audio(audioUrl);
+                    currentAudio.onended = () => {
+                        waveContainer.classList.remove('active');
+                        statusText.textContent = 'System Online';
+                        statusDot.className = 'status-dot connected';
+                    };
+                    await currentAudio.play();
+                }
+
+            } catch (error) {
+                console.error('Audio Playback Error:', error);
+                waveContainer.classList.remove('active');
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error-message';
+            errorDiv.textContent = 'Alert: ' + message;
+            chatContainer.appendChild(errorDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        sendButton.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        connect();
+    </script>
+</body>
+</html>
